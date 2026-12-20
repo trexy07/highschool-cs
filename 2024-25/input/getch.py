@@ -8,7 +8,7 @@ def getch_with_timeout(timeout=5):
     # old_settings = termios.tcgetattr(fd)
     try:
         tty.setraw(fd)
-        rlist, _, _ = select.select([sys.stdin], [], [], timeout)
+        rlist, _, _ = select.select([sys.stdin], [], [], timeout=timeout)
         if rlist:
             ch = sys.stdin.read(1)
             # print(sys.stdin.read(2))

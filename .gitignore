@@ -4,4 +4,6 @@ pom.xml
 trash/
 2024-25/r&d
 2024-25/eny
-2024-25/battleShipServer/*.bin
+2024-25/*.bin
+2024-25/battleShipServer/save.bin
+2024-25/battleShipServer/saves/*.bin

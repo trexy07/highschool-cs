@@ -133,7 +133,7 @@ public class Battleship {
         // 2J clear screen
         System.out.print("\033[H\033[2J");
         // get player names or skip to debug
-        if ("debug" == "debug") {
+        if ("run" == "debug") {
             try{
                 new File("save.bin").createNewFile();
                 save = new DataOutputStream(new FileOutputStream("save.bin"));
@@ -150,61 +150,146 @@ public class Battleship {
         } else               { // player names
             Scanner scan = new Scanner(System.in); // Create a Scanner obj
 
-            // ask to save
-            System.out.print("\033[32mdo you want to save the game? (y/N)\033[0m");
-            String saveGame = scan.nextLine(); // Read user input
-            if (saveGame.equals("y") || saveGame.equals("Y")) {
-                try {
+            File saveFile = new File("save.bin");
+            boolean load = false;
+            if (saveFile.exists() ) {
+                System.out.print("\033[32mdo you want to load the save of the game? (y/N)\033[0m");
+                String saveGame = scan.nextLine(); // Read user input
+                if (saveGame.equals("y") || saveGame.equals("Y")) {
+                    byte[] savedData = Files.readAllBytes(saveFile.toPath());
+
+                    if (savedData[savedData.length-1] == 255){
+                        System.out.println("game completed");
+                    } else {
+                        load=true;
+              
+                        List<byte[]> segments = new ArrayList<>();
                     
-                    new File("save.bin").createNewFile();
-                    save = new DataOutputStream(new FileOutputStream("save.bin"));
-                    
-                } catch (IOException e) {
-                    e.printStackTrace();
+                        List<Byte> temp = new ArrayList<>();
+                        
+                        for (byte b : savedData) {
+                            if (b == 127) {
+                                // System.out.println(temp.toArray(new Byte[6]).getClass());
+                                // segments.add(temp.toArray(new byte[6]));
+                                byte[] segment = new byte[temp.size()];
+                                for (int i = 0; i < temp.size(); i++) {
+                                    segment[i] = temp.get(i);
+                                }
+                                segments.add(segment);
+
+                                temp.clear();
+                            
+                                // byte[] segment = new byte[segments.size()];
+                                // for (int i = 0; i < segments.size(); i++) {
+                                //     segment[i] = segments.get(i);
+                                // }
+                                // segments.add(segment);
+                            } else {
+                                // temp.add(b);
+                                temp.add((Byte) b);
+                                // System.out.println(b);
+                            }
+                        }
+
+                        byte[] tempSegment = new byte[temp.size()];
+                        for (int i = 0; i < temp.size(); i++) {
+                            tempSegment[i] = temp.get(i);
+                        }
+                        segments.add(tempSegment);
+
+                        // get the player names
+                        String name1= new String(segments.get(0),StandardCharsets.US_ASCII);
+                        String name2= new String(segments.get(2),StandardCharsets.US_ASCII);
+
+                        // get the ship placement
+                        String[] ships= new String[2];
+                        for (int s =1; s<4; s+=2) {
+                            byte[] segment = segments.get(s);
+                            ships[(s-1)/2] = "";
+                            for (int i = 0; i <5; i++) {
+                                int rotation = (segment[i] < 0) ? 1 : 0;
+
+                                // remove rotation bit
+                                int value = segment[i] - (rotation * -128);
+
+                                // get x and y
+                                int y = value / 10;
+                                int x = value % 10;
+
+                                
+                                // System.out.println("x: " + x);
+                                // System.out.println("y: " + y);
+                                // System.out.println("rot: " + rotation);
+                                ships[(s-1)/2] += x +""+ y +""+ rotation;
+                            }
+                        }
+
+
+
+
+                    }
                 }
-            }
-
-            System.out.print("\033[32m");
-            rollingPrint("Japan’s navy under control of General... ");
-            System.out.println("(input player 1 name)");
-
-            String name1 = scan.nextLine(); // Read user input
-            if (save==null){
-                p1 = new Board(name1);
-            }else{
-                p1 = new Board(name1, save);
-            }
-            p1.side(true);
-            currentPlayer = p1;
-
-            System.out.print("\033[H\033[2J");
-            System.out.flush();            
-            System.out.println("\033[32mJapan’s navy under control of General " + name1 + ".");
+            } 
             
-            lineCount=0;
-            rollingPrint("The battle ships anchor off the coast of Pearl Harbor, Hawaii.\nGeneral... ");
-            System.out.println("(input player 2 name)");
+            if (!load) {
+                // ask to save
+                System.out.print("\033[32mdo you want to save the game? (y/N)\033[0m");
+                String saveGame = scan.nextLine(); // Read user input
+                if (saveGame.equals("y") || saveGame.equals("Y")) {
+                    try {
+                        
+                        // new File("save.bin").createNewFile();
+                        saveFile.createNewFile();
+                        save = new DataOutputStream(new FileOutputStream("save.bin"));
+                        
+                    } catch (IOException e) {
+                        e.printStackTrace();
+                    }
+                }
+                
 
-            String name2 = scan.nextLine(); // Read user input
-            if (save==null){
-                p2 = new Board(name2);
-            }else{
-                p2 = new Board(name2, save);
+                System.out.print("\033[32m");
+                rollingPrint("Japan’s navy under control of General... ");
+                System.out.println("(input player 1 name)");
+
+                String name1 = scan.nextLine(); // Read user input
+                if (save==null){
+                    p1 = new Board(name1);
+                }else{
+                    p1 = new Board(name1, save);
+                }
+                p1.side(true);
+                currentPlayer = p1;
+
+                System.out.print("\033[H\033[2J");
+                System.out.flush();            
+                System.out.println("\033[32mJapan’s navy under control of General " + name1 + ".");
+                
+                lineCount=0;
+                rollingPrint("The battle ships anchor off the coast of Pearl Harbor, Hawaii.\nGeneral... ");
+                System.out.println("(input player 2 name)");
+
+                String name2 = scan.nextLine(); // Read user input
+                if (save==null){
+                    p2 = new Board(name2);
+                }else{
+                    p2 = new Board(name2, save);
+                }
+                p2.side(false);
+                otherPlayer = p2;
+
+                System.out.print("\033[H\033[2J");
+                System.out.flush();
+
+                System.out.println("Japan’s navy under control of General " + name1 + ".");
+                System.out.print("The battle ships anchor off the coast of Pearl Harbor, Hawaii.\nGeneral " + name2);
+                
+                lineCount=8+name2.length();
+                rollingPrint(" sits unaware of the looming attack on their ships.\nGeneral " +
+                    name1 + " has the advantage to attack first.\nThe harbor is fogged over, General " +
+                    name1 + " is tasked with picking targets.\n\n-General " +
+                    name1 + "! Use wasd to move target, then hit enter to fire.\n");
             }
-            p2.side(false);
-            otherPlayer = p2;
-
-            System.out.print("\033[H\033[2J");
-            System.out.flush();
-
-            System.out.println("Japan’s navy under control of General " + name1 + ".");
-            System.out.print("The battle ships anchor off the coast of Pearl Harbor, Hawaii.\nGeneral " + name2);
-            
-            lineCount=8+name2.length();
-            rollingPrint(" sits unaware of the looming attack on their ships.\nGeneral " +
-                name1 + " has the advantage to attack first.\nThe harbor is fogged over, General " +
-                name1 + " is tasked with picking targets.\n\n-General " +
-                name1 + "! Use wasd to move target, then hit enter to fire.\n");
         }
 
 
@@ -300,6 +385,7 @@ public class Battleship {
                                         try {
                                             save.writeByte(127);
                                             save.writeLong(System.currentTimeMillis()); // game end time
+                                            save.writeByte(255);
                                         } catch (IOException e) {
                                             e.printStackTrace();
                                         }
@@ -347,6 +433,7 @@ public class Battleship {
                         try {
                             save.writeByte(127);
                             save.writeLong(System.currentTimeMillis()); // game end time
+                            save.writeByte(255);
                         } catch (IOException e) {
                             e.printStackTrace();
                         }
